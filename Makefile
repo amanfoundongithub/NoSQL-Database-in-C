@@ -32,7 +32,8 @@ TEST_SRCS := \
 	tests/unit/test_btree.c \
 	tests/unit/test_query.c \
 	tests/unit/test_update.c \
-	tests/unit/test_recovery.c
+	tests/unit/test_recovery.c \
+	tests/unit/test_sec_idx.c
 
 LIB_DBG_OBJS  := $(patsubst src/%.c,build/dbg/%.o,$(LIB_SRCS))
 LIB_REL_OBJS  := $(patsubst src/%.c,build/rel/%.o,$(LIB_SRCS))
@@ -51,6 +52,7 @@ TEST_BTREE_BIN    := build/dbg/test_btree
 TEST_QUERY_BIN    := build/dbg/test_query
 TEST_UPDATE_BIN   := build/dbg/test_update
 TEST_RECOVERY_BIN := build/dbg/test_recovery
+TEST_SEC_IDX_BIN  := build/dbg/test_sec_idx
 
 .PHONY: all cli release test clean
 
@@ -116,7 +118,11 @@ $(TEST_RECOVERY_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o $(LDFLAGS_DBG) -o $@
 
-test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_BTREE_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN) $(TEST_RECOVERY_BIN)
+$(TEST_SEC_IDX_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_sec_idx.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_sec_idx.o $(LDFLAGS_DBG) -o $@
+
+test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_BTREE_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN) $(TEST_RECOVERY_BIN) $(TEST_SEC_IDX_BIN)
 	./$(TEST_BSON_BIN)
 	./$(TEST_PAGER_BIN)
 	./$(TEST_HEAP_BIN)
@@ -126,6 +132,7 @@ test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST
 	./$(TEST_QUERY_BIN)
 	./$(TEST_UPDATE_BIN)
 	./$(TEST_RECOVERY_BIN)
+	./$(TEST_SEC_IDX_BIN)
 
 -include $(ALL_DBG_DEPS)
 
