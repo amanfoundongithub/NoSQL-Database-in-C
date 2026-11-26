@@ -35,7 +35,10 @@ TEST_SRCS := \
 LIB_DBG_OBJS  := $(patsubst src/%.c,build/dbg/%.o,$(LIB_SRCS))
 LIB_REL_OBJS  := $(patsubst src/%.c,build/rel/%.o,$(LIB_SRCS))
 TEST_DBG_OBJS := $(patsubst tests/%.c,build/dbg/tests/%.o,$(TEST_SRCS))
-ALL_DBG_DEPS  := $(LIB_DBG_OBJS:.o=.d) $(TEST_DBG_OBJS:.o=.d)
+ALL_DBG_DEPS  := $(LIB_DBG_OBJS:.o=.d) $(TEST_DBG_OBJS:.o=.d) build/dbg/main.d
+
+CLI_DBG_BIN := build/dbg/docdb
+CLI_REL_BIN := build/rel/docdb
 
 TEST_BSON_BIN     := build/dbg/test_bson
 TEST_PAGER_BIN    := build/dbg/test_pager
@@ -46,11 +49,13 @@ TEST_QUERY_BIN    := build/dbg/test_query
 TEST_UPDATE_BIN   := build/dbg/test_update
 TEST_RECOVERY_BIN := build/dbg/test_recovery
 
-.PHONY: all release test clean
+.PHONY: all cli release test clean
 
-all: test
+all: cli test
 
-release: $(LIB_REL_OBJS)
+cli: $(CLI_DBG_BIN)
+
+release: $(CLI_REL_BIN)
 
 build/dbg/%.o: src/%.c
 	@mkdir -p $(dir $@)
@@ -63,6 +68,14 @@ build/dbg/tests/%.o: tests/%.c
 build/rel/%.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(REL_CFLAGS) -c $< -o $@
+
+$(CLI_DBG_BIN): $(LIB_DBG_OBJS) build/dbg/main.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/main.o $(LDFLAGS_DBG) -o $@
+
+$(CLI_REL_BIN): $(LIB_REL_OBJS) build/rel/main.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_REL_OBJS) build/rel/main.o $(LDFLAGS_REL) -o $@
 
 $(TEST_BSON_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_bson.o
 	@mkdir -p $(dir $@)
