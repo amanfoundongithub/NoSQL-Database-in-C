@@ -4,6 +4,7 @@
 #include "docdb/status.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #define DOCDB_PAGE_SIZE 4096U
 #define DOCDB_INVALID_PAGE_ID UINT32_MAX
