@@ -7,6 +7,7 @@
 #include "docdb/status.h"
 #include "docdb/storage/heap.h"
 #include "docdb/storage/pager.h"
+#include "docdb/query/update.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -28,5 +29,5 @@ docdb_status_t docdb_collection_insert(docdb_collection_t *col, const uint8_t *d
 docdb_status_t docdb_collection_find_by_id(docdb_collection_t *col, const docdb_oid_t *oid, uint8_t **out_buf, uint16_t *out_len);
 docdb_status_t docdb_collection_delete_by_id(docdb_collection_t *col, const docdb_oid_t *oid);
 docdb_status_t docdb_collection_find(docdb_collection_t *col, const docdb_predicate_t *pred, docdb_find_cb cb, void *user_ctx);
-
+docdb_status_t docdb_collection_update_by_id(docdb_collection_t *col, const docdb_oid_t *oid, const docdb_update_spec_t *specs, size_t num_specs);
 #endif 
