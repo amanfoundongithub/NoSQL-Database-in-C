@@ -10,6 +10,7 @@ const char *docdb_status_str(docdb_status_t status) {
         case DOCDB_ERR_BOUNDS:      return "BOUNDS";
         case DOCDB_ERR_UNSUPPORTED: return "UNSUPPORTED";
         case DOCDB_ERR_IO:          return "IO";
+        case DOCDB_ERR_DUPLICATE_KEY:   return "DUPLICATE_KEY";
         default:                    return "UNKNOWN";
     }
 }
