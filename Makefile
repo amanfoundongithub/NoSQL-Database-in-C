@@ -4,7 +4,7 @@ WARN := -Wall -Wextra -Werror -pedantic
 POSIX := -D_POSIX_C_SOURCE=200809L
 INC := -Iinclude
 
-BASE_CFLAGS := $(STD) $(WARN) $(POSIX) $(INC)
+BASE_CFLAGS := $(STD) $(WARN) $(POSIX) $(INC) -MMD -MP
 DBG_CFLAGS  := $(BASE_CFLAGS) -g -O1 -fsanitize=address,undefined
 REL_CFLAGS  := $(BASE_CFLAGS) -O3 -DNDEBUG
 LDFLAGS_DBG := -fsanitize=address,undefined
@@ -29,11 +29,13 @@ TEST_SRCS := \
 	tests/unit/test_wal.c \
 	tests/unit/test_hash_idx.c \
 	tests/unit/test_query.c \
-	tests/unit/test_update.c
+	tests/unit/test_update.c \
+	tests/unit/test_recovery.c
 
 LIB_DBG_OBJS  := $(patsubst src/%.c,build/dbg/%.o,$(LIB_SRCS))
 LIB_REL_OBJS  := $(patsubst src/%.c,build/rel/%.o,$(LIB_SRCS))
 TEST_DBG_OBJS := $(patsubst tests/%.c,build/dbg/tests/%.o,$(TEST_SRCS))
+ALL_DBG_DEPS  := $(LIB_DBG_OBJS:.o=.d) $(TEST_DBG_OBJS:.o=.d)
 
 TEST_BSON_BIN     := build/dbg/test_bson
 TEST_PAGER_BIN    := build/dbg/test_pager
@@ -42,6 +44,7 @@ TEST_WAL_BIN      := build/dbg/test_wal
 TEST_HASH_IDX_BIN := build/dbg/test_hash_idx
 TEST_QUERY_BIN    := build/dbg/test_query
 TEST_UPDATE_BIN   := build/dbg/test_update
+TEST_RECOVERY_BIN := build/dbg/test_recovery
 
 .PHONY: all release test clean
 
@@ -89,7 +92,11 @@ $(TEST_UPDATE_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_update.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_update.o $(LDFLAGS_DBG) -o $@
 
-test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN)
+$(TEST_RECOVERY_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o $(LDFLAGS_DBG) -o $@
+
+test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN) $(TEST_RECOVERY_BIN)
 	./$(TEST_BSON_BIN)
 	./$(TEST_PAGER_BIN)
 	./$(TEST_HEAP_BIN)
@@ -97,6 +104,9 @@ test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST
 	./$(TEST_HASH_IDX_BIN)
 	./$(TEST_QUERY_BIN)
 	./$(TEST_UPDATE_BIN)
+	./$(TEST_RECOVERY_BIN)
+
+-include $(ALL_DBG_DEPS)
 
 clean:
 	rm -rf build
