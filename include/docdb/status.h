@@ -15,7 +15,11 @@ typedef enum {
     DOCDB_ERR_UNSUPPORTED
 } docdb_status_t;
 
-
-
+/**
+ * Gives the string format for the enum.
+ * 
+ * @param Status the status of the upload 
+ */
+const char *docdb_status_str(docdb_status_t status);
 
 #endif
