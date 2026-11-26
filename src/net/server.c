@@ -1,3 +1,4 @@
+/* src/net/server.c */
 #include "docdb/net/server.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -233,7 +234,7 @@ docdb_status_t docdb_server_run(const docdb_server_cfg_t *cfg, uint16_t *out_bou
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = htonl(0x7F000001U); /* 127.0.0.1 */
     addr.sin_port = htons(cfg->port);
 
     if (bind(srv_fd, (const struct sockaddr *)&addr, sizeof(addr)) != 0) {
