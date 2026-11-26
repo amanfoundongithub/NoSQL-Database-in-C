@@ -1,16 +1,26 @@
 #include "docdb/bson.h"
+#include "docdb/net/server.h"
 #include "docdb/query/engine.h"
 #include "docdb/query/filter.h"
 #include "docdb/query/update.h"
 #include "docdb/status.h"
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define LINE_BUF_CAP 2048U
 #define MAX_TOKENS   32U
+
+static atomic_bool g_server_stop = false;
+
+static void handle_sigint(int sig) {
+    (void)sig;
+    atomic_store_explicit(&g_server_stop, true, memory_order_release);
+}
 
 static void print_help(void) {
     printf("Commands:\n");
@@ -19,6 +29,7 @@ static void print_help(void) {
     printf("  get <24-hex-oid>                   Fetch document by _id\n");
     printf("  set <24-hex-oid> <field> <val>     Set/update a field by _id\n");
     printf("  del <24-hex-oid>                   Delete document by _id\n");
+    printf("  index <field>                      Create/rebuild secondary index on numeric field\n");
     printf("  checkpoint                         Flush pages and reset WAL\n");
     printf("  help                               Show this help\n");
     printf("  quit                               Checkpoint and exit\n");
@@ -225,16 +236,7 @@ static void handle_insert(docdb_collection_t *col, size_t argc, char *argv[]) {
     printf("Inserted _id: %s\n", hex);
 }
 
-int main(int argc, char **argv) {
-    const char *db_path = (argc >= 2) ? argv[1] : "data/collection.db";
-
-    docdb_collection_t col;
-    docdb_status_t st = docdb_collection_open(db_path, 64U, &col);
-    if (st != DOCDB_OK) {
-        fprintf(stderr, "Failed to open '%s': %s\n", db_path, docdb_status_str(st));
-        return 1;
-    }
-
+static void run_repl(docdb_collection_t *col, const char *db_path) {
     printf("docdb opened '%s'. Type 'help' for commands.\n", db_path);
 
     char line[LINE_BUF_CAP];
@@ -256,14 +258,15 @@ int main(int argc, char **argv) {
         } else if (strcmp(toks[0], "help") == 0) {
             print_help();
         } else if (strcmp(toks[0], "checkpoint") == 0) {
-            st = docdb_collection_checkpoint(&col);
+            docdb_status_t st = docdb_collection_checkpoint(col);
             printf("Checkpoint: %s\n", docdb_status_str(st));
         } else if (strcmp(toks[0], "insert") == 0) {
-            handle_insert(&col, ntok, toks);
+            handle_insert(col, ntok, toks);
         } else if (strcmp(toks[0], "find") == 0) {
             size_t count = 0U;
+            docdb_status_t st = DOCDB_OK;
             if (ntok == 1U) {
-                st = docdb_collection_find(&col, NULL, on_find_print, &count);
+                st = docdb_collection_find(col, NULL, on_find_print, &count);
             } else if (ntok == 4U) {
                 docdb_cmp_op_t op;
                 if (!parse_op(toks[2], &op)) {
@@ -275,7 +278,7 @@ int main(int argc, char **argv) {
                     .op = op,
                     .expected = infer_scalar_val(toks[3])
                 };
-                st = docdb_collection_find(&col, &pred, on_find_print, &count);
+                st = docdb_collection_find(col, &pred, on_find_print, &count);
             } else {
                 printf("Usage: find [field op val]\n");
                 continue;
@@ -297,7 +300,7 @@ int main(int argc, char **argv) {
             }
             uint8_t *buf = NULL;
             uint16_t len = 0;
-            st = docdb_collection_find_by_id(&col, &oid, &buf, &len);
+            docdb_status_t st = docdb_collection_find_by_id(col, &oid, &buf, &len);
             if (st != DOCDB_OK) {
                 printf("Get error: %s\n", docdb_status_str(st));
             } else {
@@ -319,7 +322,7 @@ int main(int argc, char **argv) {
                 .op = DOCDB_UPD_SET,
                 .val = infer_scalar_val(toks[3])
             };
-            st = docdb_collection_update_by_id(&col, &oid, &spec, 1U);
+            docdb_status_t st = docdb_collection_update_by_id(col, &oid, &spec, 1U);
             printf("Update: %s\n", docdb_status_str(st));
         } else if (strcmp(toks[0], "del") == 0) {
             if (ntok != 2U) {
@@ -331,11 +334,70 @@ int main(int argc, char **argv) {
                 printf("Invalid ObjectId hex\n");
                 continue;
             }
-            st = docdb_collection_delete_by_id(&col, &oid);
+            docdb_status_t st = docdb_collection_delete_by_id(col, &oid);
             printf("Delete: %s\n", docdb_status_str(st));
+        } else if (strcmp(toks[0], "index") == 0) {
+            if (ntok != 2U) {
+                printf("Usage: index <field>\n");
+                continue;
+            }
+            docdb_status_t st = docdb_collection_create_index(col, toks[1]);
+            printf("Secondary index on '%s': %s\n", toks[1], docdb_status_str(st));
         } else {
             printf("Unknown command '%s' (type 'help')\n", toks[0]);
         }
+    }
+}
+
+int main(int argc, char **argv) {
+    bool is_server = false;
+    uint16_t port = 27017U;
+    const char *db_path = "data/collection.db";
+
+    for (int i = 1; i < argc; ++i) {
+        if (strcmp(argv[i], "--server") == 0 || strcmp(argv[i], "-s") == 0) {
+            is_server = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') {
+                int p = atoi(argv[++i]);
+                if (p > 0 && p <= 65535) {
+                    port = (uint16_t)p;
+                }
+            }
+        } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            printf("Usage: %s [db_path] [--server [port]]\n", argv[0]);
+            return 0;
+        } else {
+            db_path = argv[i];
+        }
+    }
+
+    docdb_collection_t col;
+    docdb_status_t st = docdb_collection_open(db_path, 64U, &col);
+    if (st != DOCDB_OK) {
+        fprintf(stderr, "Failed to open '%s': %s\n", db_path, docdb_status_str(st));
+        return 1;
+    }
+
+    if (is_server) {
+        signal(SIGINT, handle_sigint);
+        signal(SIGTERM, handle_sigint);
+
+        docdb_server_cfg_t cfg = {
+            .col = &col,
+            .port = port,
+            .stop_flag = &g_server_stop
+        };
+
+        uint16_t bound_port = 0U;
+        printf("Starting docdb TCP server on 127.0.0.1:%u (DB: %s)...\n", port, db_path);
+        printf("Press Ctrl+C to stop.\n");
+
+        st = docdb_server_run(&cfg, &bound_port);
+        if (st != DOCDB_OK) {
+            fprintf(stderr, "Server error: %s\n", docdb_status_str(st));
+        }
+    } else {
+        run_repl(&col, db_path);
     }
 
     st = docdb_collection_close(&col);
