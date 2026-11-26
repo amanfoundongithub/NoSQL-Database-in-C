@@ -16,6 +16,7 @@ LIB_SRCS := \
 	src/bson/bson.c \
 	src/storage/pager.c \
 	src/storage/heap.c \
+	src/storage/wal.c \
 	src/index/hash_idx.c \
 	src/query/filter.c \
 	src/query/update.c \
@@ -25,6 +26,7 @@ TEST_SRCS := \
 	tests/unit/test_bson.c \
 	tests/unit/test_pager.c \
 	tests/unit/test_heap.c \
+	tests/unit/test_wal.c \
 	tests/unit/test_hash_idx.c \
 	tests/unit/test_query.c \
 	tests/unit/test_update.c
@@ -36,6 +38,7 @@ TEST_DBG_OBJS := $(patsubst tests/%.c,build/dbg/tests/%.o,$(TEST_SRCS))
 TEST_BSON_BIN     := build/dbg/test_bson
 TEST_PAGER_BIN    := build/dbg/test_pager
 TEST_HEAP_BIN     := build/dbg/test_heap
+TEST_WAL_BIN      := build/dbg/test_wal
 TEST_HASH_IDX_BIN := build/dbg/test_hash_idx
 TEST_QUERY_BIN    := build/dbg/test_query
 TEST_UPDATE_BIN   := build/dbg/test_update
@@ -70,6 +73,10 @@ $(TEST_HEAP_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_heap.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_heap.o $(LDFLAGS_DBG) -o $@
 
+$(TEST_WAL_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_wal.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_wal.o $(LDFLAGS_DBG) -o $@
+
 $(TEST_HASH_IDX_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_hash_idx.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_hash_idx.o $(LDFLAGS_DBG) -o $@
@@ -82,10 +89,11 @@ $(TEST_UPDATE_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_update.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_update.o $(LDFLAGS_DBG) -o $@
 
-test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_HASH_IDX_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN)
+test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN)
 	./$(TEST_BSON_BIN)
 	./$(TEST_PAGER_BIN)
 	./$(TEST_HEAP_BIN)
+	./$(TEST_WAL_BIN)
 	./$(TEST_HASH_IDX_BIN)
 	./$(TEST_QUERY_BIN)
 	./$(TEST_UPDATE_BIN)
