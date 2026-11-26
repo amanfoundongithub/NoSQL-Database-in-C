@@ -14,6 +14,7 @@ typedef enum {
     DOCDB_ERR_BOUNDS,
     DOCDB_ERR_UNSUPPORTED,
     DOCDB_ERR_IO,
+    DOCDB_ERR_DUPLICATE_KEY
 } docdb_status_t;
 
 /**
