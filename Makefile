@@ -13,16 +13,19 @@ LDFLAGS_REL :=
 LIB_SRCS := \
 	src/common/status.c \
 	src/bson/oid.c \
-	src/bson/bson.c
+	src/bson/bson.c \
+	src/storage/pager.c
 
 TEST_SRCS := \
-	tests/unit/test_bson.c
+	tests/unit/test_bson.c \
+	tests/unit/test_pager.c
 
 LIB_DBG_OBJS  := $(patsubst src/%.c,build/dbg/%.o,$(LIB_SRCS))
 LIB_REL_OBJS  := $(patsubst src/%.c,build/rel/%.o,$(LIB_SRCS))
 TEST_DBG_OBJS := $(patsubst tests/%.c,build/dbg/tests/%.o,$(TEST_SRCS))
 
-TEST_BIN := build/dbg/test_bson
+TEST_BSON_BIN  := build/dbg/test_bson
+TEST_PAGER_BIN := build/dbg/test_pager
 
 .PHONY: all release test clean
 
@@ -42,12 +45,17 @@ build/rel/%.o: src/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(REL_CFLAGS) -c $< -o $@
 
-$(TEST_BIN): $(LIB_DBG_OBJS) $(TEST_DBG_OBJS)
+$(TEST_BSON_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_bson.o
 	@mkdir -p $(dir $@)
-	$(CC) $(LIB_DBG_OBJS) $(TEST_DBG_OBJS) $(LDFLAGS_DBG) -o $@
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_bson.o $(LDFLAGS_DBG) -o $@
 
-test: $(TEST_BIN)
-	./$(TEST_BIN)
+$(TEST_PAGER_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_pager.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_pager.o $(LDFLAGS_DBG) -o $@
+
+test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN)
+	./$(TEST_BSON_BIN)
+	./$(TEST_PAGER_BIN)
 
 clean:
 	rm -rf build
