@@ -298,3 +298,47 @@ docdb_status_t docdb_collection_find(
     };
     return docdb_heap_scan(&col->heap, heap_find_cb, &fctx);
 }
+
+docdb_status_t docdb_collection_update_by_id(
+    docdb_collection_t *col,
+    const docdb_oid_t *oid,
+    const docdb_update_spec_t *specs,
+    size_t num_specs
+) {
+    if (!col || !col->id_index || !oid || (num_specs > 0U && !specs)) {
+        return DOCDB_ERR_INVALID_ARG;
+    }
+
+    docdb_rid_t old_rid;
+    docdb_status_t st = docdb_hash_idx_get(col->id_index, oid, &old_rid);
+    if (st != DOCDB_OK) return st;
+
+    uint8_t *old_buf = NULL;
+    uint16_t old_len = 0;
+    st = docdb_heap_get(&col->heap, old_rid, &old_buf, &old_len);
+    if (st != DOCDB_OK) return st;
+
+    uint8_t *updated_buf = NULL;
+    uint32_t updated_len = 0;
+    st = docdb_update_apply(old_buf, old_len, specs, num_specs, &updated_buf, &updated_len);
+    free(old_buf);
+    if (st != DOCDB_OK) return st;
+
+    if (updated_len > UINT16_MAX) {
+        free(updated_buf);
+        return DOCDB_ERR_BOUNDS;
+    }
+
+    docdb_rid_t new_rid;
+    st = docdb_heap_insert(&col->heap, updated_buf, (uint16_t)updated_len, &new_rid);
+    free(updated_buf);
+    if (st != DOCDB_OK) return st;
+
+    st = docdb_hash_idx_update(col->id_index, oid, new_rid);
+    if (st != DOCDB_OK) {
+        docdb_heap_delete(&col->heap, new_rid);
+        return st;
+    }
+
+    return docdb_heap_delete(&col->heap, old_rid);
+}
