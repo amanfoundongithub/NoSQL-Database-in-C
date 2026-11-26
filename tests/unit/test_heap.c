@@ -43,10 +43,10 @@ static void test_heap_crud_compaction_and_persist(void) {
     docdb_heap_t heap;
     assert(docdb_heap_init(&heap, pager) == DOCDB_OK);
 
-    docdb_rid_t rids[60];
-    for (int i = 0; i < 60; ++i) {
-        char label[32];
-        snprintf(label, sizeof(label), "user_%02d_payload_padding", i);
+    docdb_rid_t rids[100];
+    for (int i = 0; i < 100; ++i) {
+        char label[96];
+        snprintf(label, sizeof(label), "user_%02d_payload_padding_extra_bytes_for_page_spill", i);
 
         uint8_t *doc = NULL;
         uint32_t doc_len = 0;
@@ -71,24 +71,22 @@ static void test_heap_crud_compaction_and_persist(void) {
     assert(score == 70);
     free(fetched);
 
-    /* Delete every even record and confirm subsequent get returns NOT_FOUND */
-    for (int i = 0; i < 60; i += 2) {
+    for (int i = 0; i < 100; i += 2) {
         assert(docdb_heap_delete(&heap, rids[i]) == DOCDB_OK);
         assert(docdb_heap_get(&heap, rids[i], &fetched, &fetched_len) == DOCDB_ERR_NOT_FOUND);
     }
 
     size_t live_count = 0;
     assert(docdb_heap_scan(&heap, count_live_cb, &live_count) == DOCDB_OK);
-    assert(live_count == 30U);
+    assert(live_count == 50U);
 
     assert(docdb_pager_close(pager) == DOCDB_OK);
 
-    /* Reopen and re-scan */
     assert(docdb_pager_open(path, 8, &pager) == DOCDB_OK);
     assert(docdb_heap_init(&heap, pager) == DOCDB_OK);
     live_count = 0;
     assert(docdb_heap_scan(&heap, count_live_cb, &live_count) == DOCDB_OK);
-    assert(live_count == 30U);
+    assert(live_count == 50U);
 
     assert(docdb_pager_close(pager) == DOCDB_OK);
     unlink(path);
