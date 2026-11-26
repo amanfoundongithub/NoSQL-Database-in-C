@@ -18,6 +18,7 @@ LIB_SRCS := \
 	src/storage/heap.c \
 	src/storage/wal.c \
 	src/index/hash_idx.c \
+	src/index/btree.c \
 	src/query/filter.c \
 	src/query/update.c \
 	src/query/engine.c
@@ -28,6 +29,7 @@ TEST_SRCS := \
 	tests/unit/test_heap.c \
 	tests/unit/test_wal.c \
 	tests/unit/test_hash_idx.c \
+	tests/unit/test_btree.c \
 	tests/unit/test_query.c \
 	tests/unit/test_update.c \
 	tests/unit/test_recovery.c
@@ -45,6 +47,7 @@ TEST_PAGER_BIN    := build/dbg/test_pager
 TEST_HEAP_BIN     := build/dbg/test_heap
 TEST_WAL_BIN      := build/dbg/test_wal
 TEST_HASH_IDX_BIN := build/dbg/test_hash_idx
+TEST_BTREE_BIN    := build/dbg/test_btree
 TEST_QUERY_BIN    := build/dbg/test_query
 TEST_UPDATE_BIN   := build/dbg/test_update
 TEST_RECOVERY_BIN := build/dbg/test_recovery
@@ -97,6 +100,10 @@ $(TEST_HASH_IDX_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_hash_idx.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_hash_idx.o $(LDFLAGS_DBG) -o $@
 
+$(TEST_BTREE_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_btree.o
+	@mkdir -p $(dir $@)
+	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_btree.o $(LDFLAGS_DBG) -o $@
+
 $(TEST_QUERY_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_query.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_query.o $(LDFLAGS_DBG) -o $@
@@ -109,12 +116,13 @@ $(TEST_RECOVERY_BIN): $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o
 	@mkdir -p $(dir $@)
 	$(CC) $(LIB_DBG_OBJS) build/dbg/tests/unit/test_recovery.o $(LDFLAGS_DBG) -o $@
 
-test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN) $(TEST_RECOVERY_BIN)
+test: $(TEST_BSON_BIN) $(TEST_PAGER_BIN) $(TEST_HEAP_BIN) $(TEST_WAL_BIN) $(TEST_HASH_IDX_BIN) $(TEST_BTREE_BIN) $(TEST_QUERY_BIN) $(TEST_UPDATE_BIN) $(TEST_RECOVERY_BIN)
 	./$(TEST_BSON_BIN)
 	./$(TEST_PAGER_BIN)
 	./$(TEST_HEAP_BIN)
 	./$(TEST_WAL_BIN)
 	./$(TEST_HASH_IDX_BIN)
+	./$(TEST_BTREE_BIN)
 	./$(TEST_QUERY_BIN)
 	./$(TEST_UPDATE_BIN)
 	./$(TEST_RECOVERY_BIN)
