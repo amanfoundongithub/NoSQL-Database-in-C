@@ -9,6 +9,7 @@ const char *docdb_status_str(docdb_status_t status) {
         case DOCDB_ERR_CORRUPT:     return "CORRUPT";
         case DOCDB_ERR_BOUNDS:      return "BOUNDS";
         case DOCDB_ERR_UNSUPPORTED: return "UNSUPPORTED";
+        case DOCDB_ERR_IO:          return "IO";
         default:                    return "UNKNOWN";
     }
 }
