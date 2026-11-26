@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <assert.h>
 #include <netinet/in.h>
+#include <signal.h>
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,15 +48,11 @@ static void test_tcp_client_server_roundtrip(void) {
 
     if (pid == 0) {
         close(port_pipe[0]);
-        uint16_t bound_port = 0U;
         docdb_server_cfg_t cfg = {
             .col = &col,
-            .port = 0U,
+            .port = 18923U,
             .stop_flag = &stop
         };
-        /* Write port 0 trigger via getsockname trick or fixed high port for child test */
-        (void)bound_port;
-        cfg.port = 18923U;
         ssize_t pw = write(port_pipe[1], &cfg.port, sizeof(cfg.port));
         (void)pw;
         close(port_pipe[1]);
@@ -76,7 +73,7 @@ static void test_tcp_client_server_roundtrip(void) {
     struct sockaddr_in addr;
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_addr.s_addr = htonl(0x7F000001U);
     addr.sin_port = htons(srv_port);
 
     assert(connect(cfd, (const struct sockaddr *)&addr, sizeof(addr)) == 0);
@@ -114,7 +111,6 @@ static void test_tcp_client_server_roundtrip(void) {
     assert(strcmp(resp, "+BYE") == 0);
     close(cfd);
 
-    /* Wait a moment and ensure child exits cleanly on signal */
     kill(pid, SIGTERM);
     int status = 0;
     assert(waitpid(pid, &status, 0) == pid);
